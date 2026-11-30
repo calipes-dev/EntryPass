@@ -222,3 +222,12 @@ a:focus-visible, button:focus-visible { outline: 3px solid #37805f; outline-offs
 @media (max-width: 400px) {
   .public-brand-name { display: none; }
 }
+
+.registration-progress { margin: 1.25rem 0; }
+.registration-progress ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; padding: 0; margin: 0; list-style: none; }
+.registration-progress li { display: grid; justify-items: center; align-content: start; gap: .35rem; text-align: center; font-size: clamp(.8rem, 2vw, 1rem); }
+.registration-progress strong { border-radius: 50%; background: #e5eae8; color: #37473f; padding: .2rem; width: 2rem; }
+.registration-progress li[data-complete="true"] strong { background: #095c49; color: white; }
+.registration-progress li[aria-current] { font-weight: 700; }
+.registration-progress progress { width: 100%; height: .5rem; accent-color: #095c49; }
+.registration-review dd { overflow-wrap: anywhere; }

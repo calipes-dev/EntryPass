@@ -4,7 +4,7 @@ import { Seats } from './seats'
 import QRCode from 'qrcode'
 import { downloadTicket } from './ticket-image'
 import { Icon } from './icons'
-import { ActionDialog, EventTime, Field, FormError, LoadState, Notice, Page, RegistrationSubmit, request, useData, useForm } from './shared'
+import { EventTime, Field, FormError, LoadState, Notice, Page, RegistrationSubmit, request, useData, useForm } from './shared'
 
 function Availability({ event }) {
   if (Date.parse(event.ends_at) <= Date.now()) return <span className="availability full">Ended</span>
@@ -42,39 +42,88 @@ export function EventList() {
 export function EventDetails() {
   const { id } = useParams()
   const { data: event, error } = useData('/events/' + id)
-  const navigate = useNavigate()
-  const openTicket = ticket => navigate('/tickets', { state: { ticket } })
-  const [showForm, setShowForm] = useState(false)
-  const form = useForm('/events/' + id + '/register', openTicket)
-
-  if (!event) return <LoadState error={error} />
+  if (!event) return <LoadState error={error}/>
   const ended = Date.parse(event.ends_at) <= Date.now()
-  const waitlist = event.registrations_count >= event.capacity || event.waitlisted_count > 0 || !!form.errors?.waitlist
-  const registrationForm = <form className={waitlist ? undefined : "panel mt-3"} noValidate onSubmit={form.submit}>
-      {!waitlist && <h2 className="h5 mb-3">Reserve your spot</h2>}
-      <input type="hidden" name="join_waitlist" value={waitlist ? '1' : '0'} />
-      <FormError form={form} />
-      <Field name="full_name" label="Full name" autoComplete="name" errors={form.errors} />
-      <Field name="email" label="Email address" type="email" autoComplete="email" errors={form.errors} />
-      <Field name="mobile" label="Mobile number" type="tel" autoComplete="tel-national" placeholder="09171234567" errors={form.errors} />
-      <RegistrationSubmit busy={form.busy} disabled={ended}>{waitlist ? 'Join waitlist' : 'Get my ticket'}</RegistrationSubmit>
-    </form>
+  const waitlist = event.registrations_count >= event.capacity || event.waitlisted_count > 0
+  const url = '/events/' + id + '/register'
   return <Page title={event.title}>
-    <Link className="icon-link" to="/"><Icon name="back" />All events</Link>
+    <Link className="icon-link" to="/"><Icon name="back"/>All events</Link>
     <div className="panel mt-3">
-      {(Number(event.capacity) !== 30 || waitlist) && <Availability event={event} />}
+      <Availability event={event}/>
       <p className="mt-3">{event.description}</p>
-      <p className="event-meta mb-1"><EventTime event={event} /></p>
-      <p className="event-meta mb-3">{event.venue}</p>
-      {(Number(event.capacity) !== 30 || waitlist) && <button className="btn btn-primary" disabled={ended || waitlist} onClick={() => setShowForm(true)} aria-expanded={showForm}>Register</button>}
-      {waitlist && !ended && <button aria-haspopup="dialog" className="btn btn-outline-primary ms-2" onClick={() => setShowForm(true)} aria-expanded={showForm}>Join waitlist</button>}
+      <p className="event-meta mb-1"><EventTime event={event}/></p>
+      <p className="event-meta">{event.venue}</p>
+      {ended || waitlist ? <button className="btn btn-primary" disabled>Register</button> :
+        <Link className="btn btn-primary" to={url}>Register</Link>}
+      {!ended && waitlist && <Link className="btn btn-outline-primary ms-2" to={url}>Join waitlist</Link>}
     </div>
-    {Number(event.capacity) === 30 && <Seats waitlisted={event.waitlisted_count > 0} event={event} onTicket={openTicket}/>}
-    {showForm && (waitlist ? <ActionDialog title="Join the waitlist" busy={form.busy} close={() => setShowForm(false)}>{registrationForm}</ActionDialog> : registrationForm)}
   </Page>
 }
 
-function Ticket({ ticket }) {
+export function RegistrationPage() {
+  const { id } = useParams()
+  const { data: event, error } = useData('/events/' + id)
+  const navigate = useNavigate()
+  const [seat, setSeat] = useState('')
+  const [review, setReview] = useState(null)
+  const [queue, setQueue] = useState(false)
+  const fields = useRef(null)
+  const form = useForm('/events/' + id + '/register', ticket => navigate('/tickets', { replace: true, state: { ticket } }))
+  useEffect(() => { window.scrollTo(0, 0) }, [review])
+  function chooseSeat(value) {
+    setSeat(value)
+    requestAnimationFrame(() => fields.current?.focus())
+  }
+  if (!event) return <LoadState error={error}/>
+  const waitlist = queue || event.registrations_count >= event.capacity || event.waitlisted_count > 0
+  const seated = Number(event.capacity) === 30 && !waitlist
+  return <Page title={event.title}>
+    <Link to={'/events/' + id}>Back to event</Link>
+    <RegistrationProgress step={review ? 2 : 1}/>
+    {Date.parse(event.ends_at) <= Date.now() ? <Notice>Registration has closed.</Notice> : <>
+      {seated && !review && <Seats event={event} selected={seat} select={chooseSeat}/>}
+      <form className="panel mt-3" hidden={!!review || (seated && !seat)} onSubmit={e => {
+        e.preventDefault()
+        setReview(Object.fromEntries(new FormData(e.currentTarget)))
+      }}>
+        <h2 className="h4" ref={fields} tabIndex="-1">{waitlist ? 'Join the waitlist' : seated ? 'Reserve seat ' + seat : 'Attendee details'}</h2>
+        {seated && <input type="hidden" name="seat" value={seat}/>}
+        {waitlist && <input type="hidden" name="join_waitlist" value="1"/>}
+        <Field required name="full_name" label="Full name" maxLength={150} autoComplete="name" errors={form.errors}/>
+        <Field required name="email" label="Email address" type="email" autoComplete="email" errors={form.errors}/>
+        <Field required name="mobile" label="Mobile number" type="tel" autoComplete="tel" placeholder="09171234567" pattern="09[0-9]{9}" errors={form.errors}/>
+        <button className="btn btn-primary">Review details</button>
+      </form>
+      {review && <form className="panel mt-3 registration-review" onSubmit={form.submit}>
+        <h2 className="h4">Confirmation Details</h2>
+        <p><EventTime event={event}/><br/>{event.venue}</p>
+        <dl>{[['Name',review.full_name],['Email',review.email],['Mobile',review.mobile],['Seat',review.seat],['Admission',waitlist ? 'Waitlist' : 'Free']].filter(([,value]) => value).map(([label,value]) =>
+          <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        {Object.entries(review).map(([name,value]) => <input key={name} type="hidden" name={name} value={value}/>)}
+        {form.error && <Notice>{Object.values(form.errors || {}).flat().join(' ') || form.error.message}</Notice>}
+        <div className="d-flex flex-wrap gap-2">
+          <button type="button" className="btn btn-outline-secondary" disabled={form.busy} onClick={() => {
+            if (form.errors?.waitlist) { setQueue(true); setSeat('') }
+            if (form.errors?.seat) setSeat('')
+            setReview(null)
+          }}>{form.errors?.waitlist ? 'Continue to waitlist' : 'Edit details'}</button>
+          <RegistrationSubmit busy={form.busy}>{waitlist ? 'Confirm waitlist request' : 'Confirm reservation'}</RegistrationSubmit>
+        </div>
+      </form>}
+    </>}
+  </Page>
+}
+
+function RegistrationProgress({ step }) {
+  return <div className="registration-progress">
+    <ol aria-label="Registration steps">{['Registration Process','Confirmation Details','Ticket Details'].map((label, index) =>
+      <li key={label} aria-current={index + 1 === step ? 'step' : undefined} data-complete={index + 1 <= step}>
+        <strong>{index + 1}</strong><span>{label}</span>
+      </li>)}</ol>
+    <progress max="3" value={step} aria-label={'Registration step ' + step + ' of 3'}/>
+  </div>
+}
+function Ticket({ ticket, registration }) {
   const [downloadError, setDownloadError] = useState(false)
   async function download() {
     setDownloadError(false)
@@ -98,6 +147,7 @@ function Ticket({ ticket }) {
   }, [ticket.ticket_code, valid])
 
   return <Page title="Your ticket" narrow>
+    {registration && <RegistrationProgress step={3}/>}
     <div className="panel ticket mt-3">
       <h2 className="h4">{ticket.event.title}</h2>
       <p className="event-meta mb-1"><EventTime event={ticket.event} /></p>
@@ -153,7 +203,7 @@ export function TicketLookup() {
   }
 
   if (ticket) return <>
-    <Ticket ticket={ticket} />
+    <Ticket ticket={ticket} registration={!!state?.ticket}/>
     <dialog ref={cancelDialog} className="seat-dialog" aria-labelledby="cancel-title" onCancel={e => { if (busy) e.preventDefault() }}>
       <h2 id="cancel-title" className="h4">Cancel your registration?</h2>
       <p>Your ticket for <strong>{ticket.event.title}</strong> will be cancelled.{ticket.seat && <> Seat {ticket.seat} will become available again.</>}</p>

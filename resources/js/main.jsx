@@ -3,7 +3,7 @@ import './styles.css'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, NavLink, Route, Routes, useMatch, useParams } from 'react-router-dom'
-import { EventDetails, EventList, TicketLookup } from './attendee'
+import { EventDetails, EventList, RegistrationPage, TicketLookup } from './attendee'
 import { Attendees, CheckIn, EditEvent, StaffHome, StaffLogin } from './staff'
 import { Accounts, Audit } from './staff-admin'
 import { ActionDialog, Notice, Page, request } from './shared'
@@ -97,6 +97,7 @@ function Layout({ brandMark }) {
       <Routes>
         <Route path="/" element={<EventList />} />
         <Route path="/events/:id" element={<EventPage component={EventDetails} />} />
+        <Route path="/events/:id/register" element={<EventPage component={RegistrationPage} />} />
         <Route path="/tickets" element={<TicketLookup />} />
 
         <Route path="/staff" element={<StaffHome />} />

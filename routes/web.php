@@ -36,6 +36,7 @@ Route::prefix('data')->group(function () {
 
 Route::view('/', 'app');
 Route::view('/events/{event}', 'app')->whereNumber('event');
+Route::view('/events/{event}/register', 'app')->whereNumber('event');
 Route::view('/tickets', 'app');
 Route::view('/entrypass-staff', 'app')->name('staff.login');
 Route::middleware('auth')->group(function () {
