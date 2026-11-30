@@ -35,7 +35,7 @@ class PublicEventController
             'full_name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email:rfc', 'max:254'],
             'mobile' => ['required', 'string', 'regex:/^09[0-9]{9}$/D'],
-        ], ['mobile.regex' => 'Enter an 11-digit Philippine mobile number starting with 09.']);
+        ], ['email.email' => 'This is not a valid email address.', 'mobile.regex' => 'Enter an 11-digit Philippine mobile number starting with 09.']);
 
         $data['email'] = strtolower($data['email']);
         $registration = DB::transaction(function () use ($event, $data, $request) {
@@ -69,7 +69,7 @@ class PublicEventController
         });
 
         $ticket = $this->ticket($registration);
-        TicketMail::send($registration);
+        $ticket['email_sent'] = TicketMail::send($registration);
         return response()->json($ticket, 201)->header('Cache-Control', 'no-store');
     }
 

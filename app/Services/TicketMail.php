@@ -8,7 +8,7 @@ use Throwable;
 
 class TicketMail
 {
-    public static function send(Registration $registration, bool $promoted = false): void
+    public static function send(Registration $registration, bool $promoted = false): bool
     {
         $event = $registration->event;
         $link = rtrim(config('app.url'), '/').'/tickets?code='.rawurlencode($registration->ticket_code);
@@ -24,7 +24,7 @@ class TicketMail
         $mailer = config('mail.default');
         if (app()->isProduction() && $mailer !== 'smtp') {
             error_log('EntryPass ticket email skipped: Production MAIL_MAILER is not smtp.');
-            return;
+            return false;
         }
 
         try {
@@ -40,15 +40,17 @@ class TicketMail
                     ? 'EntryPass ticket email skipped before SMTP submission.'
                     : 'EntryPass ticket email accepted by SMTP.');
             }
+            return $sent !== null && !in_array($mailer, ['array', 'log'], true);
         } catch (Throwable $error) {
             // The registration is already committed. Report delivery failure without inviting a duplicate booking.
             if ($mailer === 'smtp') {
                 // Symfony exposes the SMTP reply code without requiring us to log its response body.
                 error_log('EntryPass SMTP delivery failed: '.$error::class.' (code '.$error->getCode().')');
-                return;
+                return false;
             }
 
             report($error);
+            return false;
         }
     }
 }

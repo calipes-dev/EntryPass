@@ -67,6 +67,7 @@ export function RegistrationPage() {
   const [seat, setSeat] = useState('')
   const [review, setReview] = useState(null)
   const [queue, setQueue] = useState(false)
+  const [fieldErrors, setFieldErrors] = useState({})
   const fields = useRef(null)
   const form = useForm('/events/' + id + '/register', ticket => navigate('/tickets', { replace: true, state: { ticket } }))
   useEffect(() => { window.scrollTo(0, 0) }, [review])
@@ -82,16 +83,29 @@ export function RegistrationPage() {
     <RegistrationProgress step={review ? 2 : 1}/>
     {Date.parse(event.ends_at) <= Date.now() ? <Notice>Registration has closed.</Notice> : <>
       {seated && !review && <Seats event={event} selected={seat} select={chooseSeat}/>}
-      <form className="panel mt-3" hidden={!!review || (seated && !seat)} onSubmit={e => {
+      <form noValidate className="panel mt-3" hidden={!!review || (seated && !seat)} onSubmit={e => {
         e.preventDefault()
-        setReview(Object.fromEntries(new FormData(e.currentTarget)))
+        const element = e.currentTarget
+        const data = Object.fromEntries(new FormData(element))
+        const errors = {}
+        if (!data.full_name.trim()) errors.full_name = ['Enter your full name.']
+        if (!data.email.trim()) errors.email = ['Enter your email address.']
+        else if (element.elements.email.validity.typeMismatch || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+          errors.email = ['This is not a valid email address. For example, use name@example.com.']
+        }
+        if (!data.mobile) errors.mobile = ['Enter your mobile number.']
+        else if (!/^09[0-9]{9}$/.test(data.mobile)) errors.mobile = ['Enter an 11-digit mobile number starting with 09.']
+        setFieldErrors(errors)
+        const first = Object.keys(errors)[0]
+        if (first) element.elements[first].focus()
+        else setReview(data)
       }}>
         <h2 className="h4" ref={fields} tabIndex="-1">{waitlist ? 'Join the waitlist' : seated ? 'Reserve seat ' + seat : 'Attendee details'}</h2>
         {seated && <input type="hidden" name="seat" value={seat}/>}
         {waitlist && <input type="hidden" name="join_waitlist" value="1"/>}
-        <Field required name="full_name" label="Full name" maxLength={150} autoComplete="name" errors={form.errors}/>
-        <Field required name="email" label="Email address" type="email" autoComplete="email" errors={form.errors}/>
-        <Field required name="mobile" label="Mobile number" type="tel" autoComplete="tel" placeholder="09171234567" pattern="09[0-9]{9}" errors={form.errors}/>
+        <Field required name="full_name" label="Full name" maxLength={150} autoComplete="name" errors={fieldErrors}/>
+        <Field required name="email" label="Email address" type="email" autoComplete="email" errors={fieldErrors}/>
+        <Field required name="mobile" label="Mobile number" type="tel" autoComplete="tel" placeholder="09171234567" pattern="09[0-9]{9}" errors={fieldErrors}/>
         <button className="btn btn-primary">Review details</button>
       </form>
       {review && <form className="panel mt-3 registration-review" onSubmit={form.submit}>
@@ -105,6 +119,7 @@ export function RegistrationPage() {
           <button type="button" className="btn btn-outline-secondary" disabled={form.busy} onClick={() => {
             if (form.errors?.waitlist) { setQueue(true); setSeat('') }
             if (form.errors?.seat) setSeat('')
+            setFieldErrors(form.errors || {})
             setReview(null)
           }}>{form.errors?.waitlist ? 'Continue to waitlist' : 'Edit details'}</button>
           <RegistrationSubmit busy={form.busy}>{waitlist ? 'Confirm waitlist request' : 'Confirm reservation'}</RegistrationSubmit>
@@ -163,6 +178,7 @@ function Ticket({ ticket, registration }) {
       {ticket.seat && <p>Seat <strong>{ticket.seat}</strong> · FREE<br/>{ticket.email} · {ticket.mobile}</p>}
       <code className="ticket-code">{ticket.ticket_code}</code>
     </div>
+    {ticket.email_sent === false && <Notice color="warning">Your registration was saved, but we could not send an email to {ticket.email}. The address may be invalid or unreachable. {valid ? 'Please download your ticket below.' : 'Please save your waitlist code.'}</Notice>}
     {valid && qr && <button className="btn btn-primary mt-3" onClick={download}>Download ticket (PNG)</button>}
     {downloadError && <Notice>Could not download the ticket. Please try again.</Notice>}
     <p className="text-secondary mt-3">Keep a copy of this code. You can use it with your email to recover your ticket.</p>
