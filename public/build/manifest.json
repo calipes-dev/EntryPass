@@ -1,6 +1,6 @@
 {
   "node_modules/html5-qrcode/esm/index.js": {
-    "file": "assets/esm-C56PVFXP.js",
+    "file": "assets/esm-CuY53Y7R.js",
     "name": "esm",
     "src": "node_modules/html5-qrcode/esm/index.js",
     "isDynamicEntry": true,
@@ -9,7 +9,7 @@
     ]
   },
   "resources/js/main.jsx": {
-    "file": "assets/main-DQmUe1tf.js",
+    "file": "assets/main-CxAfVsfX.js",
     "name": "main",
     "src": "resources/js/main.jsx",
     "isEntry": true,

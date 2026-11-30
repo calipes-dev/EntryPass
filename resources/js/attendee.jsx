@@ -214,8 +214,10 @@ export function TicketLookup() {
     </dialog>
     <div className="narrow mt-3">
       {cancelError && <Notice>{cancelError}</Notice>}
-      {['confirmed', 'waitlisted'].includes(ticket.status) && <button className="btn btn-outline-danger me-2" onClick={() => cancelDialog.current.showModal()} disabled={busy}>Cancel registration</button>}
-      <button className="btn btn-outline-secondary" onClick={() => { setTicket(null); setCancelError(''); if (state?.ticket) navigate('/tickets', { replace: true }) }} disabled={busy}>Find another ticket</button>
+      <div className="d-flex flex-column flex-sm-row flex-wrap gap-2">
+        {['confirmed', 'waitlisted'].includes(ticket.status) && <button className="btn btn-outline-danger" onClick={() => cancelDialog.current.showModal()} disabled={busy}>Cancel registration</button>}
+        <button className="btn btn-outline-secondary" onClick={() => { setTicket(null); setCancelError(''); if (state?.ticket) navigate('/tickets', { replace: true }) }} disabled={busy}>Find another ticket</button>
+      </div>
     </div>
   </>
   return <Page title="Find your ticket" subtitle="Enter your ticket code and registration email." narrow>
