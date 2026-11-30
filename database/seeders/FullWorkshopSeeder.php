@@ -12,9 +12,16 @@ class FullWorkshopSeeder extends Seeder
     public function run(): void
     {
         DB::transaction(function () {
-            $event = Event::where('title', 'Cebu Design Workshop')->where('venue', 'Cebu IT Park, Workshop Room')
-                ->where('capacity', 30)->lockForUpdate()->first();
-            if (!$event) return;
+            $start = today()->addWeek()->setTime(10, 0);
+            $event = Event::firstOrCreate(['title' => 'Cebu Frontend Workshop (Full)'], [
+                'description' => 'A hands-on session on building responsive event pages.',
+                'venue' => 'Cebu IT Park, Workshop Room',
+                'starts_at' => $start,
+                'ends_at' => $start->copy()->addHours(2),
+                'capacity' => 30,
+                'status' => 'published',
+            ]);
+            $event = Event::whereKey($event->id)->lockForUpdate()->firstOrFail();
             $taken = $event->occupiedSpots()->pluck('seat')->all();
             foreach (range('A','F') as $table) {
                 foreach (range(1,5) as $number) {

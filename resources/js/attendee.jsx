@@ -4,7 +4,7 @@ import { Seats } from './seats'
 import QRCode from 'qrcode'
 import { downloadTicket } from './ticket-image'
 import { Icon } from './icons'
-import { EventTime, Field, FormError, LoadState, Notice, Page, RegistrationSubmit, request, useData, useForm } from './shared'
+import { ActionDialog, EventTime, Field, FormError, LoadState, Notice, Page, RegistrationSubmit, request, useData, useForm } from './shared'
 
 function Availability({ event }) {
   if (Date.parse(event.ends_at) <= Date.now()) return <span className="availability full">Ended</span>
@@ -50,26 +50,27 @@ export function EventDetails() {
   if (!event) return <LoadState error={error} />
   const ended = Date.parse(event.ends_at) <= Date.now()
   const waitlist = event.registrations_count >= event.capacity || event.waitlisted_count > 0 || !!form.errors?.waitlist
-  return <Page title={event.title}>
-    <Link className="icon-link" to="/"><Icon name="back" />All events</Link>
-    <div className="panel mt-3">
-      {Number(event.capacity) !== 30 && <Availability event={event} />}
-      <p className="mt-3">{event.description}</p>
-      <p className="event-meta mb-1"><EventTime event={event} /></p>
-      <p className="event-meta mb-3">{event.venue}</p>
-      {(Number(event.capacity) !== 30 || waitlist) && <button className="btn btn-primary" disabled={ended || waitlist} onClick={() => setShowForm(true)} aria-expanded={showForm}>Register</button>}
-      {waitlist && !ended && <button className="btn btn-outline-primary ms-2" onClick={() => setShowForm(true)} aria-expanded={showForm}>Join waitlist</button>}
-    </div>
-    {Number(event.capacity) === 30 && <Seats waitlisted={event.waitlisted_count > 0} event={event} onTicket={openTicket}/>}
-    {showForm && <form className="panel mt-3" noValidate onSubmit={form.submit}>
-      <h2 className="h5 mb-3">{waitlist ? 'Join the waitlist' : 'Reserve your spot'}</h2>
+  const registrationForm = <form className={waitlist ? undefined : "panel mt-3"} noValidate onSubmit={form.submit}>
+      {!waitlist && <h2 className="h5 mb-3">Reserve your spot</h2>}
       <input type="hidden" name="join_waitlist" value={waitlist ? '1' : '0'} />
       <FormError form={form} />
       <Field name="full_name" label="Full name" autoComplete="name" errors={form.errors} />
       <Field name="email" label="Email address" type="email" autoComplete="email" errors={form.errors} />
       <Field name="mobile" label="Mobile number" type="tel" autoComplete="tel-national" placeholder="09171234567" errors={form.errors} />
       <RegistrationSubmit busy={form.busy} disabled={ended}>{waitlist ? 'Join waitlist' : 'Get my ticket'}</RegistrationSubmit>
-    </form>}
+    </form>
+  return <Page title={event.title}>
+    <Link className="icon-link" to="/"><Icon name="back" />All events</Link>
+    <div className="panel mt-3">
+      {(Number(event.capacity) !== 30 || waitlist) && <Availability event={event} />}
+      <p className="mt-3">{event.description}</p>
+      <p className="event-meta mb-1"><EventTime event={event} /></p>
+      <p className="event-meta mb-3">{event.venue}</p>
+      {(Number(event.capacity) !== 30 || waitlist) && <button className="btn btn-primary" disabled={ended || waitlist} onClick={() => setShowForm(true)} aria-expanded={showForm}>Register</button>}
+      {waitlist && !ended && <button aria-haspopup="dialog" className="btn btn-outline-primary ms-2" onClick={() => setShowForm(true)} aria-expanded={showForm}>Join waitlist</button>}
+    </div>
+    {Number(event.capacity) === 30 && <Seats waitlisted={event.waitlisted_count > 0} event={event} onTicket={openTicket}/>}
+    {showForm && (waitlist ? <ActionDialog title="Join the waitlist" busy={form.busy} close={() => setShowForm(false)}>{registrationForm}</ActionDialog> : registrationForm)}
   </Page>
 }
 
