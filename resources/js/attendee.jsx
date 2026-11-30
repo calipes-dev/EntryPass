@@ -32,7 +32,7 @@ export function EventList() {
             <h3 className="h5 mt-3">{event.title}</h3>
             <p className="event-meta mb-1"><EventTime event={event} /></p>
             <p className="event-meta mb-4">{event.venue}</p>
-            <Link className="btn btn-outline-primary icon-link mt-auto" to={'/events/' + event.id}>View event <Icon name="forward" /></Link>
+            <Link className="btn btn-primary icon-link mt-auto" to={'/events/' + event.id}>View event <Icon name="forward" /></Link>
           </article>
         </div>)}
       </div>}

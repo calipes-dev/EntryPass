@@ -63,7 +63,12 @@ audit_logs - Staff ID when applicable, action, affected record, timestamp
 - Attendees can reserve free tickets, select seats, retrieve a QR ticket, cancel, or join a waitlist.
 - Organizers can manage events and staff, promote waitlisted attendees, view counts and audit logs, and export attendance to CSV.
 - Door staff can scan QR codes or enter ticket codes. Duplicate scans show the original check-in time.
-- Concurrent bookings and scans are protected. Registration and promotion emails include ticket links.
+- Registration and promotion emails include ticket links.
+
+## Simultaneous registrations and check-ins
+
+- **Last available spot.** Registration runs inside a Laravel `DB::transaction()`. Before counting occupied spots, EntryPass locks the event row with `lockForUpdate()` (PostgreSQL `SELECT ... FOR UPDATE`). If two people request the last spot, the second request waits for the first transaction to finish, then checks capacity again. Once the first booking commits, the second attendee can join the waitlist. If they did not opt in, the form prompts them to join.
+- **Two scans of one ticket.** Check-in locks the event row and then the matching registration row in the same transaction. The first valid scan saves the check-in time. A simultaneous second scan waits, reads the saved status, and returns “Already checked in” with the original time.
 
 ## Known limitations
 
