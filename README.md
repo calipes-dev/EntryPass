@@ -76,7 +76,7 @@ The interactive seat map supports 30-seat events. Check-in is limited to the eve
 
 ## Acceptance checklist
 
-Project-reported result: **29/29 passed**.
+ **29/29 passed**
 
 ### Level 1
 
